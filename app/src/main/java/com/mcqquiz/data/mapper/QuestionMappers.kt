@@ -12,12 +12,16 @@ import com.mcqquiz.domain.model.Question
  * evolve independently.
  */
 
-fun QuestionDto.toEntity(): QuestionEntity = QuestionEntity(
-    id = id,
-    text = question,
-    options = options,
-    correctOptionIndex = correctOptionIndex,
-)
+// ADD moduleId as a parameter here!
+fun QuestionDto.toEntity(moduleId: String): QuestionEntity {
+    return QuestionEntity(
+        id = this.id,
+        moduleId = moduleId,
+        text = this.question,
+        options = this.options,
+        correctOptionIndex = this.correctOptionIndex
+    )
+}
 
 fun QuestionEntity.toDomain(): Question = Question(
     id = id,

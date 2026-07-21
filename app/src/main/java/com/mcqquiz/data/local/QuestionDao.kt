@@ -9,23 +9,20 @@ import com.mcqquiz.data.local.entity.QuestionEntity
 
 @Dao
 interface QuestionDao {
-
-    @Query("SELECT * FROM questions ORDER BY id ASC")
-    suspend fun getAll(): List<QuestionEntity>
-
+    // UPDATE: We now only want questions for a specific module
+    @Query("SELECT * FROM questions WHERE moduleId = :moduleId ORDER BY id ASC")
+    suspend fun getQuestionsForModule(moduleId: String): List<QuestionEntity>
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(questions: List<QuestionEntity>)
-
-    @Query("DELETE FROM questions")
-    suspend fun clear()
-
+    // UPDATE: We only clear questions for a specific module before inserting new ones
+    @Query("DELETE FROM questions WHERE moduleId = :moduleId")
+    suspend fun clearModuleQuestions(moduleId: String)
     /**
-     * Atomically replaces the cached question set so a partial write can
-     * never leave the cache in a mixed old/new state.
+     * Atomically replaces the cached questions for a specific module.
      */
     @Transaction
-    suspend fun replaceAll(questions: List<QuestionEntity>) {
-        clear()
+    suspend fun replaceModuleQuestions(moduleId: String, questions: List<QuestionEntity>) {
+        clearModuleQuestions(moduleId)
         insertAll(questions)
     }
 }
