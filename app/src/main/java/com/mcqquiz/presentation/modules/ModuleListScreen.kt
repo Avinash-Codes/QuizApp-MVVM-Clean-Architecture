@@ -139,13 +139,7 @@ fun ModuleCard(
                         text = "${module.totalQuestions} Questions | Score: ${module.score}/${module.totalQuestions}",
                         style = MaterialTheme.typography.labelMedium
                     )
-                } else if (module.totalQuestions > 0) {
-                    Text(
-                        text = "${module.totalQuestions} Questions",
-                        style = MaterialTheme.typography.labelMedium
-                    )
                 } else {
-                    // We don't know the question count yet (module never opened)
                     Spacer(modifier = Modifier.weight(1f))
                 }
 
