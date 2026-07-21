@@ -1,10 +1,14 @@
 package com.mcqquiz.presentation.quiz
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcqquiz.core.Resource
+import com.mcqquiz.domain.model.ModuleStatus
 import com.mcqquiz.domain.model.Question
+import com.mcqquiz.domain.repository.QuestionRepository
 import com.mcqquiz.domain.usecase.GetQuestionsUseCase
+import com.mcqquiz.presentation.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -14,6 +18,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
 
 /**
  * Owns the entire quiz session: loading, answer/skip handling, streak logic,
@@ -26,14 +32,20 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class QuizViewModel @Inject constructor(
     private val getQuestions: GetQuestionsUseCase,
+    private val repository: QuestionRepository, // Inject this to save the score!
+    savedStateHandle: SavedStateHandle          // Inject this to read navigation arguments!
 ) : ViewModel() {
+    // Read the arguments passed from the NavHost
+    // Safely extract using the constants!
+    private val moduleId: String = checkNotNull(savedStateHandle[Routes.ARG_MODULE_ID])
+    private val encodedUrl: String = checkNotNull(savedStateHandle[Routes.ARG_QUESTIONS_URL])
+    private val questionsUrl = URLDecoder.decode(encodedUrl, StandardCharsets.UTF_8.toString())
 
     private val _uiState = MutableStateFlow<QuizUiState>(QuizUiState.Loading)
     val uiState: StateFlow<QuizUiState> = _uiState.asStateFlow()
 
     /** Per-question outcomes collected during the session. */
     private val records = mutableListOf<AnswerRecord>()
-
     private var advanceJob: Job? = null
 
     init {
@@ -43,7 +55,8 @@ class QuizViewModel @Inject constructor(
     fun loadQuestions() {
         _uiState.value = QuizUiState.Loading
         viewModelScope.launch {
-            when (val result = getQuestions()) {
+            // Pass the arguments to the UseCase!
+            when (val result = getQuestions(moduleId, questionsUrl)) {
                 is Resource.Success -> startSession(result.data)
                 is Resource.Error -> _uiState.value = QuizUiState.LoadFailed(result.error)
             }
@@ -114,18 +127,33 @@ class QuizViewModel @Inject constructor(
         )
     }
 
+    // Go down to your `advance()` function. We need to save the score when the quiz ends!
     private fun advance() {
         val state = inProgressOrNull() ?: return
         val nextIndex = state.currentIndex + 1
-        _uiState.value = if (nextIndex >= state.totalQuestions) {
-            QuizUiState.Finished(
+
+        if (nextIndex >= state.totalQuestions) {
+
+            // The user finished the quiz! Let's calculate their score.
+            val correctAnswers = records.count { it.outcome == AnswerOutcome.CORRECT }
+
+            // Save the progress to the database!
+            viewModelScope.launch {
+                repository.updateModuleProgress(
+                    moduleId = moduleId,
+                    status = ModuleStatus.COMPLETED,
+                    score = correctAnswers,
+                    totalQuestions = state.totalQuestions
+                )
+            }
+            _uiState.value = QuizUiState.Finished(
                 QuizSummary(
                     records = records.toList(),
                     longestStreak = state.longestStreak,
                 )
             )
         } else {
-            state.copy(currentIndex = nextIndex, reveal = null)
+            _uiState.value = state.copy(currentIndex = nextIndex, reveal = null)
         }
     }
 

@@ -1,31 +1,40 @@
 package com.mcqquiz.presentation.navigation
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.mcqquiz.presentation.modules.ModuleListRoute
 import com.mcqquiz.presentation.quiz.QuizRoute
-import com.mcqquiz.presentation.quiz.QuizUiState
-import com.mcqquiz.presentation.quiz.QuizViewModel
-import com.mcqquiz.presentation.results.ResultsScreen
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 
-/** Type-safe route constants. */
+/** Type-safe route constants and builders. */
 object Routes {
-    const val QUIZ = "quiz"
-    const val RESULTS = "results"
+    const val MODULE_LIST = "module_list"
+
+    // The base route definition for the NavGraph
+    const val QUIZ_BASE = "quiz/{moduleId}/{questionsUrl}"
+
+    // Argument Keys
+    const val ARG_MODULE_ID = "moduleId"
+    const val ARG_QUESTIONS_URL = "questionsUrl"
+
+    // Helper to safely build the navigation route with arguments
+    fun createQuizRoute(moduleId: String, questionsUrl: String): String {
+        val encodedUrl = URLEncoder.encode(questionsUrl, StandardCharsets.UTF_8.toString())
+        return "quiz/$moduleId/$encodedUrl"
+    }
 }
 
 /**
  * Single-activity navigation graph.
  *
- * The [QuizViewModel] is scoped to the quiz back-stack entry and shared with
- * the results screen, so the session summary flows between destinations
- * without serializing state through navigation arguments.
+ * Quiz and Results are rendered within the same destination so the
+ * QuizViewModel is naturally shared without cross-destination lookups.
  */
 @Composable
 fun QuizNavHost(
@@ -33,36 +42,31 @@ fun QuizNavHost(
 ) {
     NavHost(
         navController = navController,
-        startDestination = Routes.QUIZ,
+        startDestination = Routes.MODULE_LIST,
     ) {
-        composable(Routes.QUIZ) {
-            QuizRoute(
-                onQuizFinished = {
-                    navController.navigate(Routes.RESULTS) {
-                        launchSingleTop = true
-                    }
-                },
+
+        // 1. The Module List Screen
+        composable(Routes.MODULE_LIST) {
+            ModuleListRoute(
+                onNavigateToQuiz = { moduleId, questionsUrl ->
+                    navController.navigate(Routes.createQuizRoute(moduleId, questionsUrl))
+                }
             )
         }
 
-        composable(Routes.RESULTS) { backStackEntry ->
-            // Share the ViewModel owned by the quiz destination.
-            val quizEntry = remember(backStackEntry) {
-                navController.getBackStackEntry(Routes.QUIZ)
-            }
-            val viewModel: QuizViewModel = hiltViewModel(quizEntry)
-            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
-            val summary = (uiState as? QuizUiState.Finished)?.summary
-            if (summary != null) {
-                ResultsScreen(
-                    summary = summary,
-                    onRestart = {
-                        viewModel.restart()
-                        navController.popBackStack(Routes.QUIZ, inclusive = false)
-                    },
-                )
-            }
+        // 2. The Quiz + Results Screen (ViewModel scoped to this destination)
+        composable(
+            route = Routes.QUIZ_BASE,
+            arguments = listOf(
+                navArgument(Routes.ARG_MODULE_ID) { type = NavType.StringType },
+                navArgument(Routes.ARG_QUESTIONS_URL) { type = NavType.StringType }
+            )
+        ) {
+            QuizRoute(
+                onFinish = {
+                    navController.popBackStack(Routes.MODULE_LIST, inclusive = false)
+                }
+            )
         }
     }
 }

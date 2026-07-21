@@ -15,5 +15,7 @@ data class ModuleEntity(
     val description: String,
     val status: String,
     val score: Int,
-    val totalQuestions: Int
+    val totalQuestions: Int,
+    val questionsUrl: String
 )
+

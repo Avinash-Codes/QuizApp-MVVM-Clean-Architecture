@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcqquiz.core.AppError
 import com.mcqquiz.presentation.quiz.components.OptionCard
 import com.mcqquiz.presentation.quiz.components.StreakBadge
+import com.mcqquiz.presentation.results.ResultsScreen
 import com.mcqquiz.presentation.theme.StreakAmber
 
 /**
@@ -54,20 +55,18 @@ import com.mcqquiz.presentation.theme.StreakAmber
  */
 @Composable
 fun QuizRoute(
-    onQuizFinished: () -> Unit,
+    onFinish: () -> Unit,
     viewModel: QuizViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
-    LaunchedEffect(uiState) {
-        if (uiState is QuizUiState.Finished) onQuizFinished()
-    }
 
     QuizScreen(
         uiState = uiState,
         onOptionSelected = viewModel::onOptionSelected,
         onSkip = viewModel::onSkip,
         onRetryLoad = viewModel::loadQuestions,
+        onRestart = viewModel::restart,
+        onFinish = onFinish,
     )
 }
 
@@ -77,6 +76,8 @@ fun QuizScreen(
     onOptionSelected: (Int) -> Unit,
     onSkip: () -> Unit,
     onRetryLoad: () -> Unit,
+    onRestart: () -> Unit,
+    onFinish: () -> Unit,
 ) {
     Box(
         modifier = Modifier
@@ -88,7 +89,11 @@ fun QuizScreen(
             is QuizUiState.Loading -> LoadingContent()
             is QuizUiState.LoadFailed -> ErrorContent(uiState.error, onRetryLoad)
             is QuizUiState.InProgress -> InProgressContent(uiState, onOptionSelected, onSkip)
-            is QuizUiState.Finished -> Unit // navigation handled by QuizRoute
+            is QuizUiState.Finished -> ResultsScreen(
+                summary = uiState.summary,
+                onRestart = onRestart,
+                onFinish = onFinish,
+            )
         }
     }
 }

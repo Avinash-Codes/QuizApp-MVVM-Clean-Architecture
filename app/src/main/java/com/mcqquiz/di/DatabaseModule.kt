@@ -2,6 +2,7 @@ package com.mcqquiz.di
 
 import android.content.Context
 import androidx.room.Room
+import com.mcqquiz.data.local.ModuleDao // <-- Make sure to add this import
 import com.mcqquiz.data.local.QuestionDao
 import com.mcqquiz.data.local.QuizDatabase
 import dagger.Module
@@ -24,4 +25,8 @@ object DatabaseModule {
 
     @Provides
     fun provideQuestionDao(db: QuizDatabase): QuestionDao = db.questionDao()
+
+    // Add this new provider for ModuleDao
+    @Provides
+    fun provideModuleDao(db: QuizDatabase): ModuleDao = db.moduleDao()
 }

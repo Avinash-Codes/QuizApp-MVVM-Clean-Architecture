@@ -1,6 +1,8 @@
 package com.mcqquiz.domain.repository
 
 import com.mcqquiz.core.Resource
+import com.mcqquiz.domain.model.Module
+import com.mcqquiz.domain.model.ModuleStatus
 import com.mcqquiz.domain.model.Question
 
 /**
@@ -11,9 +13,12 @@ import com.mcqquiz.domain.model.Question
  * the local cache.
  */
 interface QuestionRepository {
+    // Fetch the list of modules for the Start Screen
+    suspend fun getModules(): Resource<List<Module>>
 
-    /**
-     * Fetches questions, network-first with an offline cache fallback.
-     */
-    suspend fun getQuestions(): Resource<List<Question>>
+    // Fetch questions for a specific module using its dynamic URL
+    suspend fun getQuestionsForModule(moduleId: String, questionsUrl: String): Resource<List<Question>>
+
+    // Save the user's score and mark the module as COMPLETED
+    suspend fun updateModuleProgress(moduleId: String, status: ModuleStatus, score: Int, totalQuestions: Int)
 }
