@@ -2,6 +2,8 @@ package com.mcqquiz.domain.usecase
 
 import com.mcqquiz.core.AppError
 import com.mcqquiz.core.Resource
+import com.mcqquiz.domain.model.Module
+import com.mcqquiz.domain.model.ModuleStatus
 import com.mcqquiz.domain.model.Question
 import com.mcqquiz.domain.repository.QuestionRepository
 import kotlinx.coroutines.test.runTest
@@ -14,7 +16,9 @@ class GetQuestionsUseCaseTest {
     private class FakeRepository(
         private val result: Resource<List<Question>>,
     ) : QuestionRepository {
-        override suspend fun getQuestions(): Resource<List<Question>> = result
+        override suspend fun getModules(): Resource<List<Module>> = Resource.Success(emptyList())
+        override suspend fun getQuestionsForModule(moduleId: String, questionsUrl: String): Resource<List<Question>> = result
+        override suspend fun updateModuleProgress(moduleId: String, status: ModuleStatus, score: Int, totalQuestions: Int) {}
     }
 
     private fun question(
@@ -29,7 +33,7 @@ class GetQuestionsUseCaseTest {
             FakeRepository(Resource.Success(listOf(question(1), question(2))))
         )
 
-        val result = useCase() as Resource.Success
+        val result = useCase("test_module", "test_url") as Resource.Success
         assertEquals(2, result.data.size)
     }
 
@@ -42,7 +46,7 @@ class GetQuestionsUseCaseTest {
         )
         val useCase = GetQuestionsUseCase(FakeRepository(Resource.Success(malformed)))
 
-        val result = useCase() as Resource.Success
+        val result = useCase("test_module", "test_url") as Resource.Success
         assertEquals(listOf(3), result.data.map { it.id })
     }
 
@@ -52,7 +56,7 @@ class GetQuestionsUseCaseTest {
             FakeRepository(Resource.Success(listOf(question(1, correctIndex = -1))))
         )
 
-        val result = useCase() as Resource.Error
+        val result = useCase("test_module", "test_url") as Resource.Error
         assertEquals(AppError.EmptyData, result.error)
     }
 
@@ -60,7 +64,7 @@ class GetQuestionsUseCaseTest {
     fun `propagates repository errors`() = runTest {
         val useCase = GetQuestionsUseCase(FakeRepository(Resource.Error(AppError.Network)))
 
-        val result = useCase()
+        val result = useCase("test_module", "test_url")
         assertTrue(result is Resource.Error && result.error == AppError.Network)
     }
 }
