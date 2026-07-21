@@ -16,6 +16,8 @@ abstract class QuizDatabase : RoomDatabase() {
 
     abstract fun questionDao(): QuestionDao
 
+    abstract fun moduleDao(): ModuleDao
+
     companion object {
         const val NAME = "quiz.db"
     }

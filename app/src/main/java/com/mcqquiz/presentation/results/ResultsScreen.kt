@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -57,6 +58,7 @@ import com.mcqquiz.presentation.theme.WrongRed
 fun ResultsScreen(
     summary: QuizSummary,
     onRestart: () -> Unit,
+    onFinish: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -116,6 +118,16 @@ fun ResultsScreen(
             shape = RoundedCornerShape(16.dp),
         ) {
             Text(text = "Restart Quiz", style = MaterialTheme.typography.labelLarge)
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = onFinish,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = RoundedCornerShape(16.dp),
+        ) {
+            Text(text = "Back to Modules", style = MaterialTheme.typography.labelLarge)
         }
         Spacer(modifier = Modifier.height(16.dp))
     }

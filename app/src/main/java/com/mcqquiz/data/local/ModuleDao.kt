@@ -13,13 +13,16 @@ interface ModuleDao {
     @Query("SELECT * FROM modules")
     suspend fun getAllModules(): List<ModuleEntity>
 
-    // Inserts a list of modules fetched from the API.
-    // REPLACE ensures if the API changes a title, our local DB updates automatically.
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    // IGNORE: If a module already exists, keep the user's saved progress intact.
+    // New modules from the API are still inserted normally.
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(modules: List<ModuleEntity>)
 
-    // Updates a specific module's status and score when the user finishes a quiz
-    @Query("UPDATE modules SET status = :status, score = :score WHERE id = :moduleId")
-    suspend fun updateModuleProgress(moduleId: String, status: String, score: Int)
+    // Updates a specific module's status, score, AND totalQuestions when the user finishes a quiz
+    @Query("UPDATE modules SET status = :status, score = :score, totalQuestions = :totalQuestions WHERE id = :moduleId")
+    suspend fun updateModuleProgress(moduleId: String, status: String, score: Int, totalQuestions: Int)
 
+    // Updates ONLY the totalQuestions count (called when questions are first fetched, before quiz completion)
+    @Query("UPDATE modules SET totalQuestions = :count WHERE id = :moduleId")
+    suspend fun updateTotalQuestions(moduleId: String, count: Int)
 }

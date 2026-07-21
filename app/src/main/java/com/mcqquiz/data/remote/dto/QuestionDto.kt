@@ -14,5 +14,5 @@ data class QuestionDto(
     @Json(name = "id") val id: Int,
     @Json(name = "question") val question: String,
     @Json(name = "options") val options: List<String>,
-    @Json(name = "correctOptionIndex") val correctOptionIndex: Int,
+    @Json(name = "correctOptionIndex") val correctOptionIndex: Int = -1,
 )
