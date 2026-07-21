@@ -1,5 +1,6 @@
 package com.mcqquiz.presentation.quiz
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -79,6 +80,11 @@ fun QuizScreen(
     onRestart: () -> Unit,
     onFinish: () -> Unit,
 ) {
+    // Intercept back button when the quiz is active so the user can't exit early
+    BackHandler(enabled = uiState is QuizUiState.InProgress) {
+        // Do nothing to block the back navigation.
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
