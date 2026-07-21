@@ -3,8 +3,12 @@ package com.mcqquiz.presentation.quiz
 import com.mcqquiz.MainDispatcherRule
 import com.mcqquiz.core.AppError
 import com.mcqquiz.core.Resource
+import androidx.lifecycle.SavedStateHandle
+import com.mcqquiz.domain.model.Module
+import com.mcqquiz.domain.model.ModuleStatus
 import com.mcqquiz.domain.model.Question
 import com.mcqquiz.domain.repository.QuestionRepository
+import com.mcqquiz.presentation.navigation.Routes
 import com.mcqquiz.domain.usecase.GetQuestionsUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
@@ -35,12 +39,23 @@ class QuizViewModelTest {
     private class FakeRepository(
         private val result: Resource<List<Question>>,
     ) : QuestionRepository {
-        override suspend fun getQuestions(): Resource<List<Question>> = result
+        override suspend fun getModules(): Resource<List<Module>> = Resource.Success(emptyList())
+        override suspend fun getQuestionsForModule(moduleId: String, questionsUrl: String): Resource<List<Question>> = result
+        override suspend fun updateModuleProgress(moduleId: String, status: ModuleStatus, score: Int, totalQuestions: Int) {}
     }
 
     private fun viewModel(
         result: Resource<List<Question>> = Resource.Success(questions),
-    ) = QuizViewModel(GetQuestionsUseCase(FakeRepository(result)))
+    ): QuizViewModel {
+        val fakeRepo = FakeRepository(result)
+        val savedStateHandle = SavedStateHandle(
+            mapOf(
+                Routes.ARG_MODULE_ID to "test_module",
+                Routes.ARG_QUESTIONS_URL to "test_url"
+            )
+        )
+        return QuizViewModel(GetQuestionsUseCase(fakeRepo), fakeRepo, savedStateHandle)
+    }
 
     // --- Loading -------------------------------------------------------
 
